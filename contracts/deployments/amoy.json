@@ -1,0 +1,9 @@
+{
+  "network": "amoy",
+  "deployedAt": "2025-11-26T11:21:20.045Z",
+  "deployer": "0x10ac9924a78051BdD770978740C5084205cdB628",
+  "treasury": "0x10ac9924a78051BdD770978740C5084205cdB628",
+  "EventFactory": "0xFf98BD53638A662a029A889962Cf12E8A48b98Da",
+  "EventTicket": "0x1314FcFAa140D4762036d8b70c1A825B3E36e85a",
+  "AttendanceSBT": "0x3A8e236ae6acEfEbaD87740858FaF3f3Dc072FB7"
+}

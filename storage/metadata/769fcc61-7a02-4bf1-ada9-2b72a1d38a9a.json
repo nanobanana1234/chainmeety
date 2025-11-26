@@ -1,0 +1,18 @@
+{
+  "name": "Censured ",
+  "description": "net::ERR_CONNECTION_REFUSED http://localhost:5000/\n\nat ping (http://localhost:5000/@vite/client:735:12)\nat waitForSuccessfulPing (http://localhost:5000/@vite/client:748:12)\nat http://localhost:5000/@vite/client:560:12\nnet::ERR_ABORTED http://localhost:5000/\n\nat ping (http://localhost:5000/@vite/client:735:12)\nat waitForSuccessfulPing (http://localhost:5000/@vite/client:754:16)\n",
+  "location": "Bengaluru, Karnataka, India",
+  "eventType": "Online",
+  "startTime": "2025-11-26T17:05",
+  "endTime": "2025-11-27T17:05",
+  "bannerUrl": "",
+  "ticketTypes": [
+    {
+      "name": "General",
+      "description": "",
+      "price": "0.001",
+      "currency": "MATIC",
+      "maxSupply": "100"
+    }
+  ]
+}

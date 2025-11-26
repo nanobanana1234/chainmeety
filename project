@@ -1,0 +1,329 @@
+hey i want you to build this app fully functional and prodcunitinal ready app of this and also 
+
+ ChainMeet
+EventChain is a Polygon-powered decentralized event platform where organizers can create events, sell NFT tickets, verify attendance with QR check-in, and reward users with non-transferable SBT badges and loyalty tokens
+TECH STACK 
+Frontend: React / Next.js
+Web3: ethers.js / viem
+Backend: Node.js
+Smart Contracts: Solidity + Hardhat
+Storage: IPFS
+Blockchain: Polygon Amoy testnet 
+You have 2 main users:
+🧑‍💼 Organizer – creates events, sells tickets, sees revenue, does airdrops
+🧑‍🎟️ Attendee (user) – buys ticket NFT, checks in with QR, gets attendance SBT + rewards
+A. User visits your website
+Sees homepage:
+“Create Events” (for organizers)
+“Discover Events” (for users)
+“Connect Wallet” button (top right)
+You can have two login modes:
+Organizer (they want to host event)
+Attendee (they want to attend events)
+B. Organizer Flow (Create Event + Sell NFT Tickets)
+Organizer clicks “Login as Organizer” → Connect Wallet (Polygon)
+On first time, they fill profile:
+Name / Brand
+Email / Contact
+Type of events: IRL / Online / Metaverse
+Click “Creat Event”, fill form:
+Event name, description, location/URL
+Date & time
+Ticket types (e.g. General / VIP)
+Ticket price (in USDC / MATIC)
+Max supply per ticket type
+When they press “Create Event”, frontend calls Polygon contract:
+eventFactory.createEvent(
+  name,
+  metadataURI,   // IPFS link with event details
+  ticketPrice,
+  maxTickets,
+  startTime,
+  endTime
+)
+The contract:
+Creates a new Event (stores it in mapping)
+Links it to the organizer’s address
+Prepares ticket NFT collection for that event (ERC-721 or ERC-1155)
+After event created, organizer gets:
+Dashboard showing: Event link, number of tickets sold, revenue, QR for check-ins.
+C. Attendee Flow (Buy Ticket NFT + Check-In + Get SBT)
+Attendee visits event page
+Sees event details
+Button: “Cnnect Wallet”
+Button: “Bu Ticket (0.5 USDC)”
+When they lick Buy Ticket:
+Frontend calls Polygon contract:
+eventTicket.buyTicket(eventId, ticketType, quantity)
+Contract:
+Takes payment (USDC / MATIC) from user
+Mints ticket NFT to user’s wallet
+On event day, at entrance:
+They open your site → “My Tickets”
+Show QR of their ticket (contains eventId + ticketId or a signed mesage)
+Organizer’s scanner app scans QR
+Scanner page calls contract:
+attendanceSBT.mintAttendance(eventId, attendeeAddress)
+That mints a non-transferable SBT (attendance badge) to that wallet
+Now atten
+Ticket NFT (could be burned or kept)
+Attendance SBT badge (proof they actually came)
+D. Rewards / Loyalty
+Later, organizer can say:
+“Give rewards to all attendees who came to 3+ events”.
+Your backend / AI checks on-chain: who has 3 SBTs for this organizer
+Organizer clicks “Airdrop Reward”
+Polygon contract sends:
+rewardToken.airdrop(eventId, eligibleUsers[])
+This rewardToken can be:
+ERC-20 (points) or
+Special NFT (like Golden Member Pass)
+2️⃣ Smart Contract Design on Polygon
+To keep it clean, use 3 core contracts:
+1. EventFactory (main controller)
+Responsible for:
+Creating new events
+Storing event metadata
+Mapping organizer → their events
+Key storage:
+struct Event {
+    uint256 id;
+    address organizer;
+    address ticketContract;
+    uint256 startTime;
+    uint256 endTime;
+    uint256 ticketPrice;
+    uint256 maxTickets;
+    uint256 sold;
+    string metadataURI; // IPFS data for name, banner, desc
+}
+mapping(uint256 => Event) public events;
+Important functions:
+function createEvent(
+    string memory metadataURI,
+    uint256 ticketPrice,
+    uint256 maxTickets,
+    uint256 startTime,
+    uint256 endTime
+) external returns (uint256 eventId);
+Deployed on Polygon (Amoy testnet for dev, then mainnet/zkEVM)
+Frontend calls this when organizer creates event
+2. EventTicket (NFT Tickets – ERC721 or ERC1155)
+Each event can:
+Use one centralized ticket contract with eventId in metadata, or
+Have its own new ERC721 contract created by factory (more advanced)
+Basic logic:
+function buyTicket(uint256 eventId, uint256 quantity) external payable;
+Inside:
+Check event exists, sale is open
+Check payment == ticketPrice * quantity
+Mint quantity NFTs to msg.sender
+Increase sold coun
+Polygon Integration:
+Contract deployed on Polygon PoS or zkEV
+Accept payment in:
+Native MATIC (simple)
+Or USDC (needs ERC-20 transferFrom)
+3. AttendanceSBT (Non-Transferable POAP-like Badge)
+You want SBTs (can’t be traded).
+Implement as ERC721 but block transfers:
+function _beforeTokenTransfer(
+    address from,
+    address to,
+    uint256 tokenId,
+    uint256 batchSize
+) internal override {
+    // Allow minting (from 0) and burning (to 0)
+    require(from == address(0) || to == address(0), "SBT: non-transferable");
+    super._beforeTokenTransfer(from, to, tokenId, batchSize);
+}
+
+
+Mint function (only authorized check-in app / organizer):
+
+function mintAttendance(uint256 eventId, address attendee) external onlyAuthorized;
+
+
+You can control authorization by:
+
+onlyOrganizer(eventId)
+
+Or a special checkInSigner role.
+
+4. (Optional) RewardToken (Loyalty / Points)
+
+Simple ERC-20:
+
+mint(address user, uint256 amount)
+
+airdrop(address[] users, uint256 amountEach)
+
+Or even no token at start – just badges.
+You can add this in Wave 4 or 5 as an upgrade.
+
+3️⃣ How You Integrate Polygon in Your App (End-to-End)
+
+Assume:
+
+Frontend: React / Next.js
+
+Wallet: MetaMask / OKX / Rabby (via wagmi/viem or ethers.js)
+
+Backend: Node.js for AI + analytics (optional at MVP)
+
+Step 1: Deploy Contracts
+
+Use Hardhat / Foundry
+
+Network: Polygon Amoy testnet first
+
+Get:
+
+EventFactory address
+
+EventTicket address
+
+AttendanceSBT address
+
+ABI JSON files
+
+These addresses + ABIs will be used in frontend.
+
+Step 2: Frontend – Connect Wallet + Call Contracts
+
+Using viem or ethers.js:
+
+Connect wallet:
+
+const provider = new ethers.BrowserProvider(window.ethereum);
+const signer = await provider.getSigner();
+const factory = new ethers.Contract(FACTORY_ADDRESS, FACTORY_ABI, signer);
+
+
+Create Event (Organizer side):
+
+await factory.createEvent(
+  metadataURI,
+  ticketPrice,
+  maxTickets,
+  startTime,
+  endTime
+);
+
+
+Buy Ticket (User side):
+
+const ticket = new ethers.Contract(TICKET_ADDRESS, TICKET_ABI, signer);
+await ticket.buyTicket(eventId, 1, { value: ticketPrice });
+
+
+If using USDC:
+
+First call usdc.approve(TICKET_ADDRESS, ticketPrice);
+
+Then call buyTicket(eventId, 1) without value.
+
+Step 3: Check-In / QR Flow
+
+QR Content Example:
+
+eventId
+
+walletAddress or ticketId
+
+A random nonce so it’s not replayable
+
+Check-in app (could be just a mobile web page) does:
+
+Scan QR → get eventId + walletAddress
+
+Send tx to Polygon:
+
+const sbt = new ethers.Contract(SBT_ADDRESS, SBT_ABI, signer);
+await sbt.mintAttendance(eventId, attendeeAddress);
+
+
+After success, attendee sees new badge in “My Badges” page
+
+Step 4: AI / Analytics Layer (to justify “big startup”)
+
+Even in MVP, you can show simple but powerful AI features off-chain:
+
+Analyze which events get more attendance
+
+Predict no-show rate from:
+
+Ticket price
+
+Time / Day
+
+Past attendance history
+
+Suggest best time & ticket price for next event
+
+This is done in your backend, not in smart contracts:
+
+Fetch on-chain data (sold tickets, check-ins)
+
+Store in your DB (MongoDB / Postgres)
+
+Run AI model / OpenAI API to generate insights
+
+Show graphs & recommendations in the organizer dashboard.
+
+Polygon is used as truth layer (tickets, attendance, rewards).
+AI uses data from Polygon + your DB.
+
+4️⃣ What To Build for THIS Wave (Practical MVP Scope)
+
+You don’t have to build everything at once. For current deadline, you can do:
+
+✅ Organizer can:
+
+Connect wallet
+
+Create event (calls createEvent)
+
+✅ User can:
+
+View events from contract
+
+Buy ticket NFT (simple ERC721)
+
+✅ Event day:
+
+Manual check-in: organizer clicks “Mark Attended” for addresses (no QR in first version)
+
+This mints SBT attendance badge
+
+✅ Dashboard:
+
+Simple stats:
+
+Total tickets sold
+
+Total revenue
+
+List of attendees
+
+Number of badges
+
+Then in description / pitch, you explain:
+
+Roadmap: add QR, advanced AI analytics, dynamic pricing, etc.
+
+Vision: full unified platform for IRL + virtual events on Polygon.
+
+
+
+here is a todo
+
+ 
+Create smart contract architecture (EventFactory, EventTicket, AttendanceSBT)
+Build authentication system with wallet connection and user roles
+Implement organizer dashboard with event creation
+Build attendee interface with event discovery and ticket purchase
+Create check-in system with QR code generation and scanning
+Implement Web3 integration with ethers.js for Polygon
+Build analytics dashboard with AI insights
+Run build to verify everything compiles correctly

@@ -1,0 +1,76 @@
+import { useQuery } from '@tanstack/react-query';
+import { Skeleton } from '@/components/ui/skeleton';
+import { BadgeCard } from '@/components/BadgeCard';
+import { useWeb3 } from '@/contexts/Web3Context';
+import { Attendance } from '@shared/schema';
+import { Award } from 'lucide-react';
+
+export default function MyBadges() {
+  const { isConnected, account } = useWeb3();
+
+  const { data: badges, isLoading } = useQuery<(Attendance & {
+    event?: any;
+  })[]>({
+    queryKey: ['my-badges', account],
+    enabled: isConnected && Boolean(account),
+    queryFn: async () => {
+      const res = await fetch(`/api/my-badges?walletAddress=${account}`, {
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        throw new Error('Failed to load badges');
+      }
+      return await res.json();
+    },
+  });
+
+  if (!isConnected) {
+    return (
+      <div className="container mx-auto px-4 py-16 text-center">
+        <Award className="h-16 w-16 text-muted-foreground/50 mx-auto mb-4" />
+        <h1 className="text-4xl font-bold mb-4">Connect Wallet Required</h1>
+        <p className="text-lg text-muted-foreground mb-8">
+          Please connect your wallet to view your badges
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container mx-auto px-4 py-8">
+      <div className="mb-8">
+        <h1 className="text-4xl font-bold mb-4">My Badges</h1>
+        <p className="text-lg text-muted-foreground">
+          Your earned SBT attendance badges - proof you were there
+        </p>
+      </div>
+
+      {isLoading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {[...Array(3)].map((_, i) => (
+            <div key={i} className="space-y-4">
+              <Skeleton className="aspect-[16/9] w-full" />
+              <Skeleton className="h-6 w-3/4" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-2/3" />
+            </div>
+          ))}
+        </div>
+      ) : badges && badges.length > 0 ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {badges.map((badge) => (
+            <BadgeCard key={badge.id} attendance={badge} />
+          ))}
+        </div>
+      ) : (
+        <div className="flex flex-col items-center justify-center py-16 text-center">
+          <Award className="h-16 w-16 text-muted-foreground/50 mb-4" />
+          <h3 className="text-2xl font-semibold mb-2">No Badges Earned Yet</h3>
+          <p className="text-muted-foreground max-w-md">
+            Attend events and check-in to earn SBT attendance badges
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
